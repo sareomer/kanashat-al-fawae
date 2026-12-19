@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كنّاشة الفوائد</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f2f5f1;color:#243c32}
+header{background:#174c3b;color:white;text-align:center;padding:35px 15px}
+header h1{font-size:30px;margin:0 0 10px}
+header p{margin:0;color:#d8e9df}
+main{max-width:850px;margin:25px auto;padding:0 15px}
+h2{color:#174c3b}
+input,textarea,select,button{
+width:100%;padding:13px;margin:7px 0;
+border:1px solid #d5ded8;border-radius:10px;font-size:16px
+}
+button{background:#176448;color:white;border:0;font-weight:bold;cursor:pointer}
+button:hover{background:#0e4934}
+.form,.card{background:white;padding:18px;border-radius:14px;margin:15px 0;box-shadow:0 2px 10px #0000000b}
+.categories{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.categories button{width:auto;background:#e0ebe5;color:#174c3b}
+.categories button.active{background:#174c3b;color:white}
+.card h3{color:#174c3b;margin-top:0}
+.tag{font-size:13px;color:#668174}
+.delete{background:#a43c3c}
+footer{text-align:center;padding:25px;color:#718078}
+</style>
+</head>
+<body>
+<header>
+<h1>📚 كنّاشة الفوائد</h1>
+<p>مكتبتك الخاصة للعلم والمعرفة والفوائد</p>
+</header>
+<main>
+<h2>مرحباً بك في مكتبتك</h2>
+<input id="search" placeholder="🔍 ابحث عن فائدة..." oninput="render()">
+<div class="categories" id="categories"></div>
+
+<div class="form">
+<h2>✍️ إضافة فائدة جديدة</h2>
+<input id="title" placeholder="عنوان الفائدة">
+<select id="category">
+<option>الطب والتمريض</option>
+<option>الأورام وأمراض الدم</option>
+<option>الفوائد الإسلامية</option>
+<option>العلوم والثقافة</option>
+<option>اللغة والأدب</option>
+<option>أفكار وملاحظات</option>
+</select>
+<textarea id="content" rows="5" placeholder="اكتب الفائدة هنا..."></textarea>
+<input id="source" placeholder="المصدر أو المرجع">
+<button onclick="addNote()">حفظ الفائدة +</button>
+</div>
+
+<h2>📖 الفوائد المحفوظة</h2>
+<div id="notes"></div>
+</main>
+<footer>كنّاشة الفوائد © 2026</footer>
+
+<script>
+let notes=JSON.parse(localStorage.getItem('kanasha_notes')||'[]');
+let selected='الكل';
+let cats=['الكل','الطب والتمريض','الأورام وأمراض الدم','الفوائد الإسلامية','العلوم والثقافة','اللغة والأدب','أفكار وملاحظات'];
+
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function save(){
+localStorage.setItem('kanasha_notes',JSON.stringify(notes));
+}
+function render(){
+document.getElementById('categories').innerHTML=cats.map(c=>
+`<button class="${selected===c?'active':''}" onclick="selected='${c}';render()">${c}</button>`
+).join('');
+let q=document.getElementById('search').value.toLowerCase();
+let filtered=notes.filter(n=>(selected==='الكل'||n.category===selected)&&
+(n.title+n.content+n.source).toLowerCase().includes(q));
+document.getElementById('notes').innerHTML=filtered.length?
+filtered.map(n=>`
+<div class="card">
+<h3>${safe(n.title)}</h3>
+<div class="tag">${safe(n.category)}</div>
+<p>${safe(n.content).replace(/\n/g,'<br>')}</p>
+${n.source?'<small>المصدر: '+safe(n.source)+'</small>':''}
+<button class="delete" onclick="removeNote(${n.id})">حذف الفائدة</button>
+</div>`).join(''):
+'<p>لا توجد فوائد محفوظة بعد.</p>';
+}
+function addNote(){
+let title=document.getElementById('title').value.trim();
+let content=document.getElementById('content').value.trim();
+if(!title||!content){alert('اكتب العنوان والفائدة أولاً');return;}
+notes.unshift({
+id:Date.now(),
+title:title,
+content:content,
+category:document.getElementById('category').value,
+source:document.getElementById('source').value.trim()
+});
+save();
+document.getElementById('title').value='';
+document.getElementById('content').value='';
+document.getElementById('source').value='';
+render();
+}
+function removeNote(id){
+if(confirm('هل تريد حذف الفائدة؟')){
+notes=notes.filter(n=>n.id!==id);
+save();
+render();
+}
+}
+render();
+</script>
+</body>
+</html>
